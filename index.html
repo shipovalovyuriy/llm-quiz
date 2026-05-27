@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Vibe Coding Quiz — определи свой уровень</title>
+<style>
+  :root {
+    --bg-0: #0b0a1a;
+    --bg-1: #15102b;
+    --accent: #8b5cf6;
+    --accent-2: #ec4899;
+    --accent-3: #22d3ee;
+    --text: #f5f3ff;
+    --muted: #a8a4c8;
+    --card: rgba(255, 255, 255, 0.04);
+    --border: rgba(255, 255, 255, 0.08);
+    --ok: #34d399;
+    --bad: #f87171;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    min-height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
+    color: var(--text);
+    background:
+      radial-gradient(1200px 800px at 10% -10%, rgba(139,92,246,0.30), transparent 60%),
+      radial-gradient(900px 700px at 110% 10%, rgba(236,72,153,0.22), transparent 60%),
+      radial-gradient(900px 700px at 50% 120%, rgba(34,211,238,0.18), transparent 60%),
+      linear-gradient(180deg, var(--bg-0), var(--bg-1));
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .app {
+    width: 100%;
+    max-width: 760px;
+    position: relative;
+  }
+  .stage {
+    position: relative;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 28px;
+    padding: 40px;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: 0 30px 80px rgba(0,0,0,0.45);
+    overflow: hidden;
+  }
+  .stage::before {
+    content: "";
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(139,92,246,0.10), rgba(236,72,153,0.06) 40%, transparent 70%);
+    pointer-events: none;
+  }
+  .slide { position: relative; animation: slideIn .35s ease; }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(28px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+  .slide.back { animation: slideInBack .35s ease; }
+  @keyframes slideInBack {
+    from { opacity: 0; transform: translateX(-28px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  /* WELCOME */
+  .welcome { text-align: center; padding: 20px 0 6px; }
+  .badge {
+    display: inline-block;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent-3);
+    background: rgba(34,211,238,0.10);
+    border: 1px solid rgba(34,211,238,0.25);
+    margin-bottom: 22px;
+  }
+  h1 {
+    font-size: clamp(28px, 4.6vw, 44px);
+    line-height: 1.1;
+    margin: 0 0 14px;
+    background: linear-gradient(90deg, #fff 0%, #d8c9ff 50%, #fda4d2 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    letter-spacing: -0.02em;
+  }
+  .sub { color: var(--muted); font-size: 16px; max-width: 520px; margin: 0 auto 32px; line-height: 1.5; }
+
+  .name-field {
+    position: relative;
+    margin: 0 auto 18px;
+    max-width: 460px;
+  }
+  .name-field input {
+    width: 100%;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px 22px;
+    color: var(--text);
+    font-size: 18px;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s, background .2s;
+  }
+  .name-field input::placeholder { color: rgba(255,255,255,0.35); }
+  .name-field input:focus {
+    border-color: rgba(139,92,246,0.6);
+    box-shadow: 0 0 0 6px rgba(139,92,246,0.15);
+    background: rgba(255,255,255,0.06);
+  }
+  .name-error {
+    color: var(--bad); font-size: 13px; min-height: 18px; text-align: left; padding-left: 6px;
+  }
+
+  .btn {
+    appearance: none;
+    border: none;
+    cursor: pointer;
+    color: white;
+    font-size: 16px;
+    font-weight: 600;
+    padding: 16px 28px;
+    border-radius: 14px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    box-shadow: 0 12px 30px rgba(139,92,246,0.35);
+    transition: transform .15s ease, box-shadow .15s ease, filter .15s;
+    letter-spacing: 0.01em;
+  }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 16px 36px rgba(139,92,246,0.45); }
+  .btn:active { transform: translateY(0); filter: brightness(0.95); }
+  .btn.secondary {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    box-shadow: none;
+    color: var(--text);
+  }
+  .btn.secondary:hover { background: rgba(255,255,255,0.08); }
+  .btn[disabled] { opacity: .45; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  /* QUIZ */
+  .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+  .who { color: var(--muted); font-size: 14px; }
+  .who b { color: var(--text); font-weight: 600; }
+  .step { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+  .progress {
+    height: 6px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 26px;
+  }
+  .progress > div {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    border-radius: 999px;
+    transition: width .35s ease;
+  }
+  .question {
+    font-size: clamp(20px, 2.4vw, 24px);
+    font-weight: 600;
+    line-height: 1.35;
+    margin: 0 0 22px;
+    letter-spacing: -0.01em;
+  }
+  .answers { display: grid; gap: 10px; }
+  .answer {
+    display: flex; align-items: flex-start; gap: 14px;
+    padding: 16px 18px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: rgba(255,255,255,0.025);
+    cursor: pointer;
+    transition: background .15s, border-color .15s, transform .1s;
+    font-size: 15.5px;
+    line-height: 1.45;
+    text-align: left;
+    color: var(--text);
+  }
+  .answer:hover { background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.18); }
+  .answer .dot {
+    flex: 0 0 22px; height: 22px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.25);
+    margin-top: 1px;
+    position: relative;
+    transition: border-color .15s, background .15s;
+  }
+  .answer.selected {
+    border-color: rgba(139,92,246,0.7);
+    background: rgba(139,92,246,0.10);
+  }
+  .answer.selected .dot {
+    border-color: var(--accent);
+    background: var(--accent);
+    box-shadow: 0 0 0 4px rgba(139,92,246,0.18);
+  }
+  .answer.selected .dot::after {
+    content: "";
+    position: absolute; inset: 4px;
+    background: white; border-radius: 50%;
+  }
+
+  .nav-bar { display: flex; justify-content: space-between; gap: 12px; margin-top: 28px; }
+
+  /* RESULT */
+  .result-head { text-align: center; margin-bottom: 22px; }
+  .level-badge {
+    display: inline-block;
+    padding: 10px 22px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin-top: 8px;
+  }
+  .level-novice   { background: rgba(248,113,113,0.12); color: #fca5a5; border: 1px solid rgba(248,113,113,0.3); }
+  .level-user     { background: rgba(251,191,36,0.12); color: #fcd34d; border: 1px solid rgba(251,191,36,0.3); }
+  .level-pro      { background: rgba(52,211,153,0.12); color: #6ee7b7; border: 1px solid rgba(52,211,153,0.3); }
+  .score {
+    font-size: 56px;
+    font-weight: 800;
+    margin: 6px 0 0;
+    background: linear-gradient(90deg, #fff, #d8c9ff);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .score small { font-size: 22px; color: var(--muted); font-weight: 500; }
+  .level-desc { color: var(--muted); margin: 14px auto 0; max-width: 520px; line-height: 1.5; font-size: 15px; }
+
+  .table-wrap { margin-top: 28px; border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 12px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
+  th { background: rgba(255,255,255,0.03); color: var(--muted); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+  tr:last-child td { border-bottom: none; }
+  td.idx { color: var(--muted); width: 36px; }
+  td.mark { width: 30px; text-align: center; font-size: 18px; }
+  td.mark.ok { color: var(--ok); }
+  td.mark.bad { color: var(--bad); }
+  td .correct { color: var(--ok); display: block; margin-top: 4px; font-size: 13px; }
+  td .user-ans { color: var(--text); }
+  td .user-ans.bad { color: var(--bad); }
+  .q-cell { font-weight: 500; }
+
+  .result-nav { display: flex; justify-content: center; margin-top: 24px; }
+
+  @media (max-width: 600px) {
+    .stage { padding: 26px 20px; border-radius: 22px; }
+    .nav-bar { flex-direction: row; }
+    table { font-size: 13px; }
+    th, td { padding: 10px 8px; }
+    .q-cell { font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <div class="stage" id="stage"></div>
+  </div>
+
+<script>
+"use strict";
+
+// =========================================================
+// QUESTION POOL
+//   Based on https://vibecode-session.vercel.app/
+//   plus general vibe coding context.
+//   level: 1 = базовый, 2 = продвинутый
+//   correct: index of correct answer
+// =========================================================
+const POOL = [
+  {
+    level: 1,
+    q: "Что такое вайбкодинг простыми словами?",
+    a: [
+      "Программирование под музыку для лучшей концентрации",
+      "Создание сайтов и приложений через описание идеи словами ИИ, без ручного написания кода",
+      "Тренд украшать код эмодзи и комментариями",
+      "Парное программирование с другом-разработчиком"
+    ],
+    correct: 1
+  },
+  {
+    level: 1,
+    q: "От чего больше всего зависит качество результата при работе с ИИ?",
+    a: [
+      "От марки ноутбука",
+      "От времени суток",
+      "От того, насколько чётко вы сформулировали запрос (промпт)",
+      "От скорости интернета"
+    ],
+    correct: 2
+  },
+  {
+    level: 1,
+    q: "Что такое промпт?",
+    a: [
+      "Команда в терминале",
+      "Текстовое описание задачи, которое вы даёте ИИ",
+      "Название файла проекта",
+      "Тип ошибки в браузере"
+    ],
+    correct: 1
+  },
+  {
+    level: 1,
+    q: "Сколько блоков рекомендуется делать на первой версии страницы?",
+    a: [
+      "Не больше 5–7, иначе страница будет перегружена",
+      "Минимум 20, чем больше — тем солиднее",
+      "Ровно 100",
+      "Один большой блок на всю страницу"
+    ],
+    correct: 0
+  },
+  {
+    level: 1,
+    q: "Сколько итераций (правок) — это нормально для первого проекта?",
+    a: [
+      "Если не получилось с первого раза — лучше всё бросить",
+      "3–5 итераций — это нормальный рабочий процесс, а не признак провала",
+      "Ровно одна — переделывать запрещено",
+      "Не меньше 200 за день"
+    ],
+    correct: 1
+  },
+  {
+    level: 1,
+    q: "Что НЕ стоит загружать в ИИ?",
+    a: [
+      "Идею проекта",
+      "Тренировочные обезличенные примеры",
+      "Персональные данные клиентов, пароли, финансовую информацию",
+      "Описание целевой аудитории"
+    ],
+    correct: 2
+  },
+  {
+    level: 1,
+    q: "Что лучше сделать перед тем, как показать сайт коллегам?",
+    a: [
+      "Сразу отправить ссылку в общий чат",
+      "Открыть страницу, прочитать текст и проверить, как она выглядит на телефоне",
+      "Удалить половину блоков на удачу",
+      "Поменять язык на эсперанто"
+    ],
+    correct: 1
+  },
+  {
+    level: 1,
+    q: "Какой главный риск вайбкодинга для непрограммиста?",
+    a: [
+      "Что код будет работать слишком быстро",
+      "Что сайт будет слишком красивым",
+      "Что результат выглядит рабочим, но содержит ошибки или проблемы, которые вы не заметите без проверки",
+      "Что закончится трафик"
+    ],
+    correct: 2
+  },
+  {
+    level: 1,
+    q: "Что делать, если ИИ выдал результат «совсем не то»?",
+    a: [
+      "Молча принять и страдать",
+      "Удалить ИИ с компьютера",
+      "Сказать своими словами «мне нужно X, а не Y», а если совсем мимо — начать новый чат и переформулировать задачу подробнее",
+      "Написать жалобу в техподдержку"
+    ],
+    correct: 2
+  },
+  {
+    level: 1,
+    q: "Можно ли всё делать с телефона?",
+    a: [
+      "Да, разработка только с телефона — стандарт индустрии",
+      "Промпты писать и читать удобно, но создавать страницы и проверять результат лучше на ноутбуке",
+      "Нет, телефон вообще нельзя включать",
+      "Только если телефон новейшей модели"
+    ],
+    correct: 1
+  },
+  {
+    level: 1,
+    q: "Сколько времени обычно уходит на первую рабочую версию небольшого проекта?",
+    a: [
+      "Минимум полгода",
+      "15–30 минут на первую версию + 30–60 минут на правки",
+      "Не меньше двух недель круглосуточной работы",
+      "Несколько лет"
+    ],
+    correct: 1
+  },
+  {
+    level: 1,
+    q: "Что лучше: один огромный промпт или маленькие шаги?",
+    a: [
+      "Один огромный промпт «сделай всё и сразу»",
+      "Маленькие шаги: сначала структура, потом тексты, потом стиль — по 1 пункту за раз",
+      "Вообще без промптов",
+      "Только эмодзи в промпте"
+    ],
+    correct: 1
+  },
+  {
+    level: 1,
+    q: "Что такое «слишком короткий запрос» как ошибка новичка?",
+    a: [
+      "Запрос длиннее 10 слов",
+      "Запрос, где не указаны тема, аудитория, нужные блоки и цель — ИИ додумывает за вас",
+      "Запрос без эмодзи",
+      "Запрос, написанный заглавными буквами"
+    ],
+    correct: 1
+  },
+  {
+    level: 1,
+    q: "Какой ИИ-ассистент основной в гайде «Вайбкодинг для сотрудников без опыта»?",
+    a: [
+      "Claude (claude.ai)",
+      "Электронная таблица Excel",
+      "Notepad",
+      "Калькулятор Windows"
+    ],
+    correct: 0
+  },
+  {
+    level: 2,
+    q: "Что такое репозиторий на GitHub?",
+    a: [
+      "Сервер, на котором запускается код",
+      "Тип базы данных",
+      "Папка вашего проекта на GitHub — один проект = один репозиторий",
+      "Программа для редактирования видео"
+    ],
+    correct: 2
+  },
+  {
+    level: 2,
+    q: "Как опубликовать готовый сайт через GitHub бесплатно?",
+    a: [
+      "Купить отдельный сервер за $500/мес",
+      "Зайти в Settings → Pages у репозитория и включить GitHub Pages",
+      "Распечатать код и отнести в типографию",
+      "Никак, GitHub не умеет показывать сайты"
+    ],
+    correct: 1
+  },
+  {
+    level: 2,
+    q: "Кто популяризовал термин «vibe coding» в начале 2025 года?",
+    a: [
+      "Билл Гейтс",
+      "Андрей Карпатый (Andrej Karpathy)",
+      "Марк Цукерберг",
+      "Линус Торвальдс"
+    ],
+    correct: 1
+  },
+  {
+    level: 2,
+    q: "Когда есть смысл переходить с обычного чата с ИИ на AI-редактор вроде Cursor?",
+    a: [
+      "Никогда, чат всегда лучше",
+      "Сразу с первого «Hello world»",
+      "Когда проект становится сложнее: больше файлов, нужно править код в нескольких местах",
+      "Только если у вас 10 мониторов"
+    ],
+    correct: 2
+  },
+  {
+    level: 2,
+    q: "Что такое «галлюцинация» (hallucination) у ИИ в контексте кода?",
+    a: [
+      "Особый режим работы Claude",
+      "Когда модель уверенно выдаёт несуществующий API, выдуманную библиотеку или неверный код",
+      "Подтверждённый факт из документации",
+      "Тип ошибки компилятора"
+    ],
+    correct: 1
+  },
+  {
+    level: 2,
+    q: "Зачем при работе с ИИ-кодом полезно сохранять предыдущие версии файла?",
+    a: [
+      "Чтобы занять место на диске",
+      "Чтобы можно было быстро откатиться, если новая версия стала хуже",
+      "Для красоты",
+      "Так требует закон"
+    ],
+    correct: 1
+  },
+  {
+    level: 2,
+    q: "Что такое «контекст» для ИИ, и почему его важно давать?",
+    a: [
+      "Контекст не нужен, ИИ и так всё знает",
+      "Это фон рабочего стола",
+      "Это входная информация — кто аудитория, какая цель, какие блоки, какие ограничения; без неё ИИ додумывает за вас",
+      "Это пароль от аккаунта"
+    ],
+    correct: 2
+  },
+  {
+    level: 2,
+    q: "Что полезно явно написать в промпте, чтобы получить чистый результат?",
+    a: [
+      "«Не объясняй, как это сделать, сразу выдай код/текст»",
+      "«Подумай за меня и реши, что я хочу»",
+      "«Сделай как-нибудь»",
+      "Ничего, ИИ сам разберётся"
+    ],
+    correct: 0
+  },
+  {
+    level: 2,
+    q: "Какие частые ошибки совершают новички в вайбкодинге?",
+    a: [
+      "Слишком длинные промпты и слишком много проверок",
+      "Слишком короткий запрос, ожидание идеала с первого раза, нет описания аудитории, публикация без проверки",
+      "Слишком частые коммиты и резервные копии",
+      "Слишком много обратной связи от коллег"
+    ],
+    correct: 1
+  },
+  {
+    level: 2,
+    q: "Почему стоит менять только одну вещь за раз при правке через ИИ?",
+    a: [
+      "Чтобы дольше работать",
+      "Чтобы понимать, что именно и почему сломалось или улучшилось",
+      "Чтобы ИИ не обиделся",
+      "Это требование лицензии"
+    ],
+    correct: 1
+  }
+];
+
+// =========================================================
+// STATE
+// =========================================================
+const TOTAL = 10;
+const state = {
+  name: "",
+  questions: [],   // selected 10 question objects
+  answers: [],     // user's chosen index per question (null = not answered)
+  index: 0,
+  backDir: false
+};
+
+function pickQuestions() {
+  // 10 random questions, mix: ~6 базовых + 4 продвинутых
+  const lvl1 = POOL.filter(q => q.level === 1);
+  const lvl2 = POOL.filter(q => q.level === 2);
+  shuffle(lvl1); shuffle(lvl2);
+  const pick = [...lvl1.slice(0, 6), ...lvl2.slice(0, 4)];
+  shuffle(pick);
+  // shuffle answer order per question, remap correct
+  return pick.map(orig => {
+    const order = [0,1,2,3];
+    shuffle(order);
+    const a = order.map(i => orig.a[i]);
+    const correct = order.indexOf(orig.correct);
+    return { q: orig.q, a, correct, level: orig.level };
+  });
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+// =========================================================
+// RENDER
+// =========================================================
+const stage = document.getElementById("stage");
+
+function render(html) {
+  stage.innerHTML = html;
+}
+
+function escape(s) {
+  return s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+}
+
+function renderWelcome() {
+  state.backDir = false;
+  render(`
+    <div class="slide welcome">
+      <div class="badge">Vibe Coding · 10 вопросов</div>
+      <h1>Какой ты вайбкодер?</h1>
+      <p class="sub">Короткий тест по материалам гайда «Вайбкодинг для сотрудников без опыта». Определим уровень: чайник, пользователь или продвинутый.</p>
+      <div class="name-field">
+        <input id="name-input" type="text" placeholder="Как вас зовут?" autocomplete="off" maxlength="40" />
+        <div class="name-error" id="name-error"></div>
+      </div>
+      <button class="btn" id="start-btn">Начать тест →</button>
+    </div>
+  `);
+  const input = document.getElementById("name-input");
+  const err = document.getElementById("name-error");
+  const btn = document.getElementById("start-btn");
+  setTimeout(() => input.focus(), 50);
+
+  function tryStart() {
+    const v = input.value.trim();
+    if (v.length < 2) {
+      err.textContent = "Введите имя (минимум 2 символа)";
+      input.focus();
+      return;
+    }
+    state.name = v;
+    state.questions = pickQuestions();
+    state.answers = Array(state.questions.length).fill(null);
+    state.index = 0;
+    renderQuestion();
+  }
+  btn.addEventListener("click", tryStart);
+  input.addEventListener("keydown", e => { if (e.key === "Enter") tryStart(); });
+  input.addEventListener("input", () => { err.textContent = ""; });
+}
+
+function renderQuestion() {
+  const i = state.index;
+  const q = state.questions[i];
+  const selected = state.answers[i];
+  const dir = state.backDir ? "back" : "";
+  state.backDir = false;
+
+  const progress = ((i) / state.questions.length) * 100;
+
+  render(`
+    <div class="slide ${dir}">
+      <div class="top-bar">
+        <div class="who"><b>${escape(state.name)}</b></div>
+        <div class="step">Вопрос ${i+1} из ${state.questions.length}</div>
+      </div>
+      <div class="progress"><div style="width:${progress}%"></div></div>
+
+      <h2 class="question">${escape(q.q)}</h2>
+      <div class="answers" id="answers">
+        ${q.a.map((text, idx) => `
+          <button class="answer ${selected === idx ? "selected" : ""}" data-idx="${idx}">
+            <span class="dot"></span>
+            <span>${escape(text)}</span>
+          </button>
+        `).join("")}
+      </div>
+
+      <div class="nav-bar">
+        <button class="btn secondary" id="prev-btn" ${i === 0 ? "disabled" : ""}>← Назад</button>
+        <button class="btn" id="next-btn" ${selected === null ? "disabled" : ""}>
+          ${i === state.questions.length - 1 ? "Узнать результат" : "Далее →"}
+        </button>
+      </div>
+    </div>
+  `);
+
+  document.querySelectorAll(".answer").forEach(el => {
+    el.addEventListener("click", () => {
+      const idx = parseInt(el.dataset.idx, 10);
+      state.answers[i] = idx;
+      document.querySelectorAll(".answer").forEach(a => a.classList.remove("selected"));
+      el.classList.add("selected");
+      document.getElementById("next-btn").disabled = false;
+    });
+  });
+
+  document.getElementById("prev-btn").addEventListener("click", () => {
+    if (state.index > 0) {
+      state.index--;
+      state.backDir = true;
+      renderQuestion();
+    }
+  });
+  document.getElementById("next-btn").addEventListener("click", () => {
+    if (state.answers[i] === null) return;
+    if (state.index === state.questions.length - 1) {
+      renderResult();
+    } else {
+      state.index++;
+      renderQuestion();
+    }
+  });
+}
+
+function levelFor(score) {
+  if (score <= 4) return {
+    key: "novice",
+    title: "Чайник",
+    desc: "Самое начало пути. Прочитай гайд на vibecode-session.vercel.app, потренируйся на маленьком проекте — и в следующий раз будет «пользователь».",
+    cls: "level-novice"
+  };
+  if (score <= 7) return {
+    key: "user",
+    title: "Пользователь",
+    desc: "Уверенно работаешь с ИИ-ассистентом: формулируешь запросы, понимаешь итерации, проверяешь результат. Ещё немного практики — и продвинутый уровень.",
+    cls: "level-user"
+  };
+  return {
+    key: "pro",
+    title: "Продвинутый",
+    desc: "Отлично разбираешься в принципах вайбкодинга, понимаешь риски, умеешь работать с GitHub и сложными проектами. Можно учить других.",
+    cls: "level-pro"
+  };
+}
+
+function renderResult() {
+  const correctCount = state.answers.reduce((acc, ans, i) =>
+    acc + (ans === state.questions[i].correct ? 1 : 0), 0);
+  const lvl = levelFor(correctCount);
+
+  const rows = state.questions.map((q, i) => {
+    const userIdx = state.answers[i];
+    const userText = userIdx === null ? "—" : q.a[userIdx];
+    const correctText = q.a[q.correct];
+    const ok = userIdx === q.correct;
+    return `
+      <tr>
+        <td class="idx">${i+1}</td>
+        <td class="q-cell">${escape(q.q)}</td>
+        <td>
+          <span class="user-ans ${ok ? "" : "bad"}">${escape(userText)}</span>
+          ${ok ? "" : `<span class="correct">✓ ${escape(correctText)}</span>`}
+        </td>
+        <td class="mark ${ok ? "ok" : "bad"}">${ok ? "✓" : "✕"}</td>
+      </tr>
+    `;
+  }).join("");
+
+  render(`
+    <div class="slide">
+      <div class="result-head">
+        <div class="who">${escape(state.name)}, ваш результат:</div>
+        <div class="score">${correctCount}<small> / ${state.questions.length}</small></div>
+        <div class="level-badge ${lvl.cls}">${lvl.title}</div>
+        <p class="level-desc">${escape(lvl.desc)}</p>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Вопрос</th>
+              <th>Ответ</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+
+      <div class="result-nav">
+        <button class="btn" id="restart-btn">Пройти ещё раз</button>
+      </div>
+    </div>
+  `);
+
+  document.getElementById("restart-btn").addEventListener("click", () => {
+    state.name = "";
+    state.questions = [];
+    state.answers = [];
+    state.index = 0;
+    renderWelcome();
+  });
+}
+
+renderWelcome();
+</script>
+</body>
+</html>
